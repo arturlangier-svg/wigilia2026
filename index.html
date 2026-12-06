@@ -33,17 +33,9 @@
 
     <!-- Panel podsumowania wkładu -->
     <section class="bg-white rounded-xl shadow-sm border border-stone-200 p-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <div>
-          <h2 class="text-lg font-bold text-stone-800">Podsumowanie podziału pracy</h2>
-          <p class="text-xs text-stone-500">Liczba przypisanych pozycji (bez punktacji), aby łatwo zachować równowagę.</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button id="btn-auto-split" type="button"
-            class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-lg shadow-sm transition cursor-pointer">
-            ⚖️ Zaproponuj równy podział („Do ustalenia”)
-          </button>
-        </div>
+      <div class="mb-4">
+        <h2 class="text-lg font-bold text-stone-800">Podsumowanie podziału i postępów przygotowań</h2>
+        <p class="text-xs text-stone-500">Liczba przypisanych pozycji</p>
       </div>
 
       <div id="summary-cards" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -84,8 +76,9 @@
           <select id="input-owner" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
             <option value="Do ustalenia">Do ustalenia</option>
             <option value="Gospodarze">Gospodarze</option>
-            <option value="Szymczaka">Rodzina 1</option>
-            <option value="Wiatraczna">Rodzina 2</option>
+            <option value="Rodzina 1">Rodzina 1</option>
+            <option value="Rodzina 2">Rodzina 2</option>
+            <option value="Rodzina 3">Rodzina 3</option>
           </select>
         </div>
 
@@ -115,8 +108,9 @@
         <button data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-800 text-white cursor-pointer">Wszystkie</button>
         <button data-filter="Do ustalenia" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Do ustalenia</button>
         <button data-filter="Gospodarze" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Gospodarze</button>
-        <button data-filter="Szymczaka" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Szymczaka</button>
-        <button data-filter="Wiatraczna" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Wiatraczna</button>
+        <button data-filter="Rodzina 1" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 1</button>
+        <button data-filter="Rodzina 2" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 2</button>
+        <button data-filter="Rodzina 3" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 3</button>
       </div>
 
       <select id="category-filter" class="rounded-lg border border-stone-300 px-3 py-1.5 text-xs bg-white text-stone-700">
@@ -197,8 +191,9 @@
     const OWNER_STYLES = {
       "Do ustalenia": { badge: "bg-amber-100 text-amber-900 border-amber-300", card: "bg-amber-50/70 border-amber-200" },
       "Gospodarze": { badge: "bg-slate-200 text-slate-900 border-slate-300", card: "bg-slate-50 border-slate-200" },
-      "Szymczaka": { badge: "bg-emerald-100 text-emerald-900 border-emerald-300", card: "bg-emerald-50/60 border-emerald-200" },
-      "Wiatraczna": { badge: "bg-blue-100 text-blue-900 border-blue-300", card: "bg-blue-50/60 border-blue-200" },
+      "Rodzina 1": { badge: "bg-emerald-100 text-emerald-900 border-emerald-300", card: "bg-emerald-50/60 border-emerald-200" },
+      "Rodzina 2": { badge: "bg-blue-100 text-blue-900 border-blue-300", card: "bg-blue-50/60 border-blue-200" },
+      "Rodzina 3": { badge: "bg-rose-100 text-rose-900 border-rose-300", card: "bg-rose-50/60 border-rose-200" }
     };
 
     const CATEGORY_ORDER = ["Zupa", "Danie główne", "Przekąski", "Dodatki i napoje", "Desery", "Organizacja"];
@@ -266,7 +261,7 @@
 
     function renderSummary() {
       const container = document.getElementById("summary-cards");
-      const groups = ["Gospodarze", "Szymczaka", "Wiatraczna", "Do ustalenia"];
+      const groups = ["Gospodarze", "Rodzina 1", "Rodzina 2", "Rodzina 3", "Do ustalenia"];
 
       container.innerHTML = groups.map(grp => {
         const grpItems = allItems.filter(i => i.owner === grp);
@@ -339,7 +334,7 @@
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                   <select data-id="${item.id}" data-field="owner"
                     class="item-select text-xs font-semibold rounded-lg border px-2.5 py-1.5 cursor-pointer ${style.badge}">
-                    ${["Do ustalenia", "Gospodarze", "Szymczaka", "Wiatraczna"].map(opt =>
+                    ${["Do ustalenia", "Gospodarze", "Rodzina 1", "Rodzina 2", "Rodzina 3"].map(opt =>
                       `<option value="${opt}" ${item.owner === opt ? "selected" : ""}>${opt}</option>`
                     ).join("")}
                   </select>
@@ -377,7 +372,6 @@
           const field = e.target.dataset.field;
           const value = e.target.value;
 
-          // Natychmiastowa aktualizacja lokalna + cache dla płynności na telefonie
           allItems = allItems.map(it => it.id === id ? { ...it, [field]: value } : it);
           writeCache(allItems);
           renderSummary();
@@ -463,38 +457,6 @@
         document.getElementById("duplicate-warning").classList.add("hidden");
       } catch (err) {
         alert("Błąd zapisu w bazie Firestore: " + err.message);
-      }
-    });
-
-    // Automatyczny równy podział pozycji "Do ustalenia" między Rodzinę 1, 2 i 3
-    document.getElementById("btn-auto-split").addEventListener("click", async () => {
-      const unassigned = allItems.filter(i => i.owner === "Do ustalenia");
-      if (unassigned.length === 0) {
-        alert("Wszystkie pozycje są już przypisane!");
-        return;
-      }
-
-      if (!confirm(`Rozdzielić automatycznie ${unassigned.length} nieprzypisanych pozycji po równo między Rodzinę 1, Rodzinę 2 i Rodzinę 3?`)) {
-        return;
-      }
-
-      const families = ["Szymczaka", "Wiatraczna"];
-      const counts = {
-        "Szymczaka": allItems.filter(i => i.owner === "Szymczaka").length,
-        "Wiatraczna": allItems.filter(i => i.owner === "Wiatraczna").length,
-      };
-
-      try {
-        const batch = writeBatch(db);
-        unassigned.forEach(item => {
-          families.sort((a, b) => counts[a] - counts[b]);
-          const chosen = families[0];
-          counts[chosen]++;
-          batch.update(doc(db, "wigilia_items", item.id), { owner: chosen });
-        });
-        await batch.commit();
-      } catch (err) {
-        alert("Błąd podczas podziału: " + err.message);
       }
     });
 
