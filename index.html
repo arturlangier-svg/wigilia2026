@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wigilia Rodzinna – Wspólna Lista (10 osób)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800 min-h-screen pb-12">
+
+  <!-- Nagłówek -->
+  <header class="bg-emerald-900 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
+          <span>🎄</span> Wigilia Rodzinna – Lista Potraw (10 osób)
+        </h1>
+        <p class="text-emerald-200 text-sm mt-1">
+          Wspólny planner dla Gospodarzy i 3 Rodzin. Zmiany zapisują się automatycznie na żywo.
+        </p>
+      </div>
+      <div id="sync-status" class="inline-flex items-center gap-2 text-xs bg-emerald-800/80 border border-emerald-700 px-3 py-1.5 rounded-full self-start sm:self-auto">
+        <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="sync-text">Łączenie z bazą...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 mt-6 space-y-6">
+
+    <!-- Panel podsumowania wkładu -->
+    <section class="bg-white rounded-xl shadow-sm border border-stone-200 p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-stone-800">Podsumowanie podziału pracy</h2>
+          <p class="text-xs text-stone-500">Liczba przypisanych pozycji (bez punktacji), aby łatwo zachować równowagę.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-auto-split" type="button"
+            class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-lg shadow-sm transition cursor-pointer">
+            ⚖️ Zaproponuj równy podział („Do ustalenia”)
+          </button>
+          <button id="btn-seed-defaults" type="button"
+            class="px-3.5 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-medium rounded-lg border border-stone-300 transition cursor-pointer hidden">
+            📋 Wgraj listę startową (23 potrawy)
+          </button>
+        </div>
+      </div>
+
+      <div id="summary-cards" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <!-- Renderowane dynamicznie -->
+      </div>
+    </section>
+
+    <!-- Formularz dodawania nowej potrawy -->
+    <section class="bg-white rounded-xl shadow-sm border border-stone-200 p-5">
+      <h2 class="text-lg font-bold text-stone-800 mb-3">➕ Dopisz nową potrawę, przekąskę lub zadanie</h2>
+      <form id="add-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div class="sm:col-span-3">
+          <label class="block text-xs font-medium text-stone-600 mb-1">Kategoria</label>
+          <select id="input-category" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="Zupa">Zupa</option>
+            <option value="Danie główne" selected>Danie główne</option>
+            <option value="Przekąski">Przekąski</option>
+            <option value="Dodatki i napoje">Dodatki i napoje</option>
+            <option value="Desery">Desery</option>
+            <option value="Organizacja">Organizacja</option>
+          </select>
+        </div>
+
+        <div class="sm:col-span-4">
+          <label class="block text-xs font-medium text-stone-600 mb-1">Nazwa potrawy / zadania *</label>
+          <input id="input-name" type="text" required placeholder="np. Pierogi z kapustą i grzybami"
+            class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+
+        <div class="sm:col-span-3">
+          <label class="block text-xs font-medium text-stone-600 mb-1">Ilość (na 10 os.)</label>
+          <input id="input-amount" type="text" placeholder="np. ok. 50 szt. lub 2 kg"
+            class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-stone-600 mb-1">Kto bierze?</label>
+          <select id="input-owner" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="Do ustalenia">Do ustalenia</option>
+            <option value="Gospodarze">Gospodarze</option>
+            <option value="Rodzina 1">Rodzina 1</option>
+            <option value="Rodzina 2">Rodzina 2</option>
+            <option value="Rodzina 3">Rodzina 3</option>
+          </select>
+        </div>
+
+        <div class="sm:col-span-9">
+          <input id="input-notes" type="text" placeholder="Opcjonalne uwagi (np. bez orzechów, wersja dla dzieci, kupić w dzień Wigilii)..."
+            class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+
+        <div class="sm:col-span-3">
+          <button type="submit"
+            class="w-full h-full bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm py-2 px-4 rounded-lg shadow-sm transition cursor-pointer">
+            Dodaj do listy
+          </button>
+        </div>
+      </form>
+
+      <!-- Ostrzeżenie przed duplikatami -->
+      <div id="duplicate-warning" class="hidden mt-3 p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center gap-2">
+        <span>⚠️</span>
+        <span id="duplicate-text"></span>
+      </div>
+    </section>
+
+    <!-- Filtry widoku -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex flex-wrap gap-2" id="filter-buttons">
+        <button data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-800 text-white cursor-pointer">Wszystkie</button>
+        <button data-filter="Do ustalenia" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Do ustalenia</button>
+        <button data-filter="Gospodarze" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Gospodarze</button>
+        <button data-filter="Rodzina 1" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 1</button>
+        <button data-filter="Rodzina 2" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 2</button>
+        <button data-filter="Rodzina 3" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 3</button>
+      </div>
+
+      <select id="category-filter" class="rounded-lg border border-stone-300 px-3 py-1.5 text-xs bg-white text-stone-700">
+        <option value="ALL">Wszystkie kategorie</option>
+        <option value="Zupa">Zupa</option>
+        <option value="Danie główne">Danie główne</option>
+        <option value="Przekąski">Przekąski</option>
+        <option value="Dodatki i napoje">Dodatki i napoje</option>
+        <option value="Desery">Desery</option>
+        <option value="Organizacja">Organizacja</option>
+      </select>
+    </section>
+
+    <!-- Lista potraw -->
+    <section id="items-container" class="space-y-4">
+      <div class="text-center py-12 text-stone-400 text-sm">Ładowanie listy potraw...</div>
+    </section>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
+      onSnapshot, query, orderBy, serverTimestamp, writeBatch
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    // Twoja konfiguracja Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyCgb3z-JuLjTxGCo796IVPPJOHpCWMwCF8",
+      authDomain: "wigilia-2026-5f6a9.firebaseapp.com",
+      databaseURL: "https://wigilia-2026-5f6a9-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "wigilia-2026-5f6a9",
+      storageBucket: "wigilia-2026-5f6a9.firebasestorage.app",
+      messagingSenderId: "344679235713",
+      appId: "1:344679235713:web:caa2690edede5f16a0cd80",
+      measurementId: "G-7EPFTQKGWD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const itemsCol = collection(db, "wigilia_items");
+
+    let allItems = [];
+    let activeOwnerFilter = "ALL";
+    let activeCategoryFilter = "ALL";
+
+    const DEFAULT_ITEMS = [
+      { category: "Zupa", name: "Barszcz czerwony czysty (na zakwasie)", amount: "ok. 3 - 3,5 litra", owner: "Do ustalenia", status: "Planowane", notes: "Bez mięsa, klasyczny" },
+      { category: "Zupa", name: "Uszka z grzybami i kapustą", amount: "ok. 80 - 100 szt. (8-10 szt./os.)", owner: "Do ustalenia", status: "Planowane", notes: "Można zrobić wcześniej i zamrozić" },
+      { category: "Zupa", name: "Zupa grzybowa (opcjonalnie jako druga zupa)", amount: "ok. 2,5 litra", owner: "Do ustalenia", status: "Planowane", notes: "Z łazankami lub ziemniakami" },
+      { category: "Danie główne", name: "Karp smażony (dzwonka lub filety)", amount: "ok. 2,5 - 3 kg (przed smażeniem)", owner: "Do ustalenia", status: "Planowane", notes: "Dzwonka lub filety bez ości" },
+      { category: "Danie główne", name: "Inna ryba pieczona / smażona (np. dorsz, łosoś)", amount: "ok. 1,5 - 2 kg", owner: "Do ustalenia", status: "Planowane", notes: "Alternatywa dla osób niejedzących karpia" },
+      { category: "Danie główne", name: "Pierogi z kapustą i grzybami", amount: "ok. 50 - 60 szt. (5-6 szt./os.)", owner: "Do ustalenia", status: "Planowane", notes: "Z okrasą z cebulki" },
+      { category: "Danie główne", name: "Pierogi ruskie lub z twarogiem na słodko (dla dzieci)", amount: "ok. 30 szt.", owner: "Do ustalenia", status: "Planowane", notes: "Jeśli wśród 10 osób są dzieci" },
+      { category: "Danie główne", name: "Kapusta z grochem lub kapusta z grzybami", amount: "ok. 2 - 2,5 kg gotowego dania", owner: "Do ustalenia", status: "Planowane", notes: "Dodatek na ciepło do ryb" },
+      { category: "Danie główne", name: "Ziemniaki gotowane z koperkiem", amount: "ok. 2 - 2,5 kg", owner: "Gospodarze", status: "Planowane", notes: "Najlepiej ugotować na świeżo przed kolacją" },
+      { category: "Przekąski", name: "Śledzie w oleju z cebulką", amount: "ok. 1 - 1,2 kg filetów", owner: "Do ustalenia", status: "Planowane", notes: "Klasyczne w słoiku" },
+      { category: "Przekąski", name: "Śledzie w śmietanie lub w sosie musztardowym", amount: "ok. 1 kg filetów", owner: "Do ustalenia", status: "Planowane", notes: "Drugi smak do wyboru" },
+      { category: "Przekąski", name: "Ryba po grecku", amount: "ok. 1,5 kg ryby + warzywa", owner: "Do ustalenia", status: "Planowane", notes: "Duże naczynie żaroodporne" },
+      { category: "Przekąski", name: "Sałatka jarzynowa tradycyjna", amount: "ok. 2 - 2,5 kg (duża miska)", owner: "Do ustalenia", status: "Planowane", notes: "Z majonezem i kiszonym ogórkiem" },
+      { category: "Przekąski", name: "Sałatka śledziowa lub inna lekka sałatka", amount: "ok. 1,5 kg (średnia miska)", owner: "Do ustalenia", status: "Planowane", notes: "Dla urozmaicenia zimnej płyty" },
+      { category: "Przekąski", name: "Pasztet pieczony warzywny / grzybowy + żurawina", amount: "1 duża keksówka", owner: "Do ustalenia", status: "Planowane", notes: "Wersja postna na kolację wigilijną" },
+      { category: "Dodatki i napoje", name: "Pieczywo świeże (chleb żytni, pszenny, bułeczki)", amount: "2 bochenki + 6-8 bułeczek", owner: "Do ustalenia", status: "Planowane", notes: "Kupić w dzień Wigilii rano" },
+      { category: "Dodatki i napoje", name: "Kompot z suszu", amount: "ok. 3 - 4 litry", owner: "Do ustalenia", status: "Planowane", notes: "Z wędzonych śliwek, jabłek i gruszek" },
+      { category: "Dodatki i napoje", name: "Napoje zimne (woda, soki) oraz kawa i herbata", amount: "ok. 4-5 l wody + 3 l soków", owner: "Gospodarze", status: "Planowane", notes: "Herbata zimowa z pomarańczą i goździkami" },
+      { category: "Dodatki i napoje", name: "Opłatek wigilijny, sianko pod obrus", amount: "1 opakowanie", owner: "Gospodarze", status: "Planowane", notes: "Na rozpoczęcie kolacji" },
+      { category: "Desery", name: "Kutia lub kluski z makiem", amount: "ok. 1,5 - 2 kg (średnia miska)", owner: "Do ustalenia", status: "Planowane", notes: "Tradycyjna potrawa z makiem i bakaliami" },
+      { category: "Desery", name: "Makowiec (zwijany lub na kruchym spodzie)", amount: "1 duża blacha lub 2 rolady", owner: "Do ustalenia", status: "Planowane", notes: "Ok. 12-15 kawałków" },
+      { category: "Desery", name: "Sernik świąteczny", amount: "1 duża tortownica / blacha", owner: "Do ustalenia", status: "Planowane", notes: "Np. krakowski lub z pomarańczą" },
+      { category: "Desery", name: "Piernik staropolski lub pierniczki + mandarynki", amount: "1 keksówka + ok. 2 kg owoców", owner: "Do ustalenia", status: "Planowane", notes: "Owoce na stół dla odświeżenia" }
+    ];
+
+    const OWNER_STYLES = {
+      "Do ustalenia": { badge: "bg-amber-100 text-amber-900 border-amber-300", card: "bg-amber-50/70 border-amber-200" },
+      "Gospodarze": { badge: "bg-slate-200 text-slate-900 border-slate-300", card: "bg-slate-50 border-slate-200" },
+      "Rodzina 1": { badge: "bg-emerald-100 text-emerald-900 border-emerald-300", card: "bg-emerald-50/60 border-emerald-200" },
+      "Rodzina 2": { badge: "bg-blue-100 text-blue-900 border-blue-300", card: "bg-blue-50/60 border-blue-200" },
+      "Rodzina 3": { badge: "bg-rose-100 text-rose-900 border-rose-300", card: "bg-rose-50/60 border-rose-200" }
+    };
+
+    const CATEGORY_ORDER = ["Zupa", "Danie główne", "Przekąski", "Dodatki i napoje", "Desery", "Organizacja"];
+
+    function setSyncStatus(connected, text) {
+      const dot = document.getElementById("sync-dot");
+      const label = document.getElementById("sync-text");
+      dot.className = connected
+        ? "w-2.5 h-2.5 rounded-full bg-emerald-400"
+        : "w-2.5 h-2.5 rounded-full bg-red-400";
+      label.textContent = text;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderSummary() {
+      const container = document.getElementById("summary-cards");
+      const groups = ["Gospodarze", "Rodzina 1", "Rodzina 2", "Rodzina 3", "Do ustalenia"];
+
+      container.innerHTML = groups.map(grp => {
+        const grpItems = allItems.filter(i => i.owner === grp);
+        const mainCount = grpItems.filter(i => i.category === "Zupa" || i.category === "Danie główne").length;
+        const otherCount = grpItems.length - mainCount;
+        const style = OWNER_STYLES[grp] || OWNER_STYLES["Do ustalenia"];
+
+        return `
+          <div class="rounded-lg border p-3 ${style.card}">
+            <div class="text-xs font-semibold text-stone-600">${grp}</div>
+            <div class="text-2xl font-bold text-stone-900 mt-0.5">${grpItems.length} <span class="text-xs font-normal text-stone-500">poz.</span></div>
+            <div class="text-[11px] text-stone-600 mt-1">
+              Dania/zupy: <strong>${mainCount}</strong> · Reszta: <strong>${otherCount}</strong>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderItems() {
+      const container = document.getElementById("items-container");
+      const seedBtn = document.getElementById("btn-seed-defaults");
+
+      if (allItems.length === 0) {
+        seedBtn.classList.remove("hidden");
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border border-dashed border-stone-300 p-8 text-center">
+            <p class="text-stone-600 font-medium">Lista jest na razie pusta.</p>
+            <p class="text-xs text-stone-500 mt-1">Kliknij przycisk „Wgraj listę startową (23 potrawy)” powyżej albo dopisz pierwszą potrawę ręcznie.</p>
+          </div>
+        `;
+        return;
+      } else {
+        seedBtn.classList.add("hidden");
+      }
+
+      const filtered = allItems.filter(item => {
+        const matchOwner = activeOwnerFilter === "ALL" || item.owner === activeOwnerFilter;
+        const matchCat = activeCategoryFilter === "ALL" || item.category === activeCategoryFilter;
+        return matchOwner && matchCat;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border border-stone-200 p-6 text-center text-sm text-stone-500">
+            Brak pozycji spełniających wybrane filtry.
+          </div>
+        `;
+        return;
+      }
+
+      const grouped = {};
+      CATEGORY_ORDER.forEach(c => grouped[c] = []);
+      filtered.forEach(item => {
+        if (!grouped[item.category]) grouped[item.category] = [];
+        grouped[item.category].push(item);
+      });
+
+      container.innerHTML = Object.entries(grouped)
+        .filter(([_, list]) => list.length > 0)
+        .map(([cat, list]) => {
+          const rowsHtml = list.map(item => {
+            const style = OWNER_STYLES[item.owner] || OWNER_STYLES["Do ustalenia"];
+            const isDone = item.status === "Gotowe";
+            return `
+              <div class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 border-b last:border-b-0 border-stone-100 hover:bg-stone-50/80 transition">
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-semibold text-stone-900 ${isDone ? 'line-through text-stone-400' : ''}">${escapeHtml(item.name)}</span>
+                    ${item.amount ? `<span class="text-xs bg-stone-100 text-stone-700 px-2 py-0.5 rounded border border-stone-200">${escapeHtml(item.amount)}</span>` : ""}
+                  </div>
+                  ${item.notes ? `<p class="text-xs text-stone-500 mt-1">${escapeHtml(item.notes)}</p>` : ""}
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <select data-id="${item.id}" data-field="owner"
+                    class="item-select text-xs font-semibold rounded-lg border px-2.5 py-1.5 cursor-pointer ${style.badge}">
+                    ${["Do ustalenia", "Gospodarze", "Rodzina 1", "Rodzina 2", "Rodzina 3"].map(opt =>
+                      `<option value="${opt}" ${item.owner === opt ? "selected" : ""}>${opt}</option>`
+                    ).join("")}
+                  </select>
+
+                  <select data-id="${item.id}" data-field="status"
+                    class="item-select text-xs rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-stone-700 cursor-pointer">
+                    ${["Planowane", "Zakupy zrobione", "Gotowe"].map(st =>
+                      `<option value="${st}" ${item.status === st ? "selected" : ""}>${st === "Gotowe" ? "✅ Gotowe" : st}</option>`
+                    ).join("")}
+                  </select>
+
+                  <button data-id="${item.id}" title="Usuń pozycję"
+                    class="delete-btn text-stone-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition cursor-pointer">
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          return `
+            <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden">
+              <div class="bg-stone-100/90 px-4 py-2.5 border-b border-stone-200 flex items-center justify-between">
+                <h3 class="font-bold text-sm text-emerald-950 uppercase tracking-wide">${escapeHtml(cat)}</h3>
+                <span class="text-xs text-stone-500">${list.length} poz.</span>
+              </div>
+              <div>${rowsHtml}</div>
+            </div>
+          `;
+        }).join("");
+
+      // Podpięcie zdarzeń do selectów i przycisków usuwania
+      document.querySelectorAll(".item-select").forEach(sel => {
+        sel.addEventListener("change", async (e) => {
+          const id = e.target.dataset.id;
+          const field = e.target.dataset.field;
+          const value = e.target.value;
+          try {
+            await updateDoc(doc(db, "wigilia_items", id), { [field]: value });
+          } catch (err) {
+            alert("Nie udało się zapisać zmiany: " + err.message);
+          }
+        });
+      });
+
+      document.querySelectorAll(".delete-btn").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+          const id = e.currentTarget.dataset.id;
+          if (!confirm("Usunąć tę pozycję z listy?")) return;
+          try {
+            await deleteDoc(doc(db, "wigilia_items", id));
+          } catch (err) {
+            alert("Błąd podczas usuwania: " + err.message);
+          }
+        });
+      });
+    }
+
+    // Sprawdzanie duplikatów na żywo podczas wpisywania nazwy
+    document.getElementById("input-name").addEventListener("input", (e) => {
+      const val = e.target.value.trim().toLowerCase();
+      const warningBox = document.getElementById("duplicate-warning");
+      const warningText = document.getElementById("duplicate-text");
+
+      if (val.length < 3) {
+        warningBox.classList.add("hidden");
+        return;
+      }
+
+      const words = val.split(/\s+/).filter(w => w.length > 2);
+      const match = allItems.find(item => {
+        const existing = item.name.toLowerCase();
+        return existing.includes(val) || words.some(w => existing.includes(w));
+      });
+
+      if (match) {
+        warningText.textContent = `Podobna pozycja jest już na liście: „${match.name}” (${match.owner}). Sprawdź, czy nie dublujecie potrawy.`;
+        warningBox.classList.remove("hidden");
+      } else {
+        warningBox.classList.add("hidden");
+      }
+    });
+
+    // Dodawanie nowej pozycji
+    document.getElementById("add-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const category = document.getElementById("input-category").value;
+      const name = document.getElementById("input-name").value.trim();
+      const amount = document.getElementById("input-amount").value.trim();
+      const owner = document.getElementById("input-owner").value;
+      const notes = document.getElementById("input-notes").value.trim();
+
+      if (!name) return;
+
+      try {
+        await addDoc(itemsCol, {
+          category,
+          name,
+          amount,
+          owner,
+          status: "Planowane",
+          notes,
+          createdAt: serverTimestamp()
+        });
+        e.target.reset();
+        document.getElementById("duplicate-warning").classList.add("hidden");
+      } catch (err) {
+        alert("Błąd zapisu w bazie Firestore: " + err.message);
+      }
+    });
+
+    // Wgranie listy startowej (23 potrawy)
+    document.getElementById("btn-seed-defaults").addEventListener("click", async () => {
+      try {
+        const batch = writeBatch(db);
+        DEFAULT_ITEMS.forEach((item, idx) => {
+          const ref = doc(itemsCol);
+          batch.set(ref, { ...item, order: idx, createdAt: serverTimestamp() });
+        });
+        await batch.commit();
+      } catch (err) {
+        alert("Nie udało się wgrać listy startowej: " + err.message);
+      }
+    });
+
+    // Automatyczny równy podział pozycji "Do ustalenia" między Rodzinę 1, 2 i 3
+    document.getElementById("btn-auto-split").addEventListener("click", async () => {
+      const unassigned = allItems.filter(i => i.owner === "Do ustalenia");
+      if (unassigned.length === 0) {
+        alert("Wszystkie pozycje są już przypisane!");
+        return;
+      }
+
+      if (!confirm(`Rozdzielić automatycznie ${unassigned.length} nieprzypisanych pozycji po równo między Rodzinę 1, Rodzinę 2 i Rodzinę 3?`)) {
+        return;
+      }
+
+      const families = ["Rodzina 1", "Rodzina 2", "Rodzina 3"];
+      const counts = {
+        "Rodzina 1": allItems.filter(i => i.owner === "Rodzina 1").length,
+        "Rodzina 2": allItems.filter(i => i.owner === "Rodzina 2").length,
+        "Rodzina 3": allItems.filter(i => i.owner === "Rodzina 3").length
+      };
+
+      try {
+        const batch = writeBatch(db);
+        unassigned.forEach(item => {
+          // Wybierz rodzinę z najmniejszą aktualną liczbą pozycji
+          families.sort((a, b) => counts[a] - counts[b]);
+          const chosen = families[0];
+          counts[chosen]++;
+          batch.update(doc(db, "wigilia_items", item.id), { owner: chosen });
+        });
+        await batch.commit();
+      } catch (err) {
+        alert("Błąd podczas podziału: " + err.message);
+      }
+    });
+
+    // Filtry po rodzinie
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeOwnerFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          b.className = b === btn
+            ? "filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-800 text-white cursor-pointer"
+            : "filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer";
+        });
+        renderItems();
+      });
+    });
+
+    // Filtr po kategorii
+    document.getElementById("category-filter").addEventListener("change", (e) => {
+      activeCategoryFilter = e.target.value;
+      renderItems();
+    });
+
+    // Logowanie anonimowe i nasłuch na żywo
+    signInAnonymously(auth).catch(err => {
+      setSyncStatus(false, "Błąd autoryzacji (sprawdź Anonymous Auth)");
+      console.error(err);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) return;
+      setSyncStatus(true, "Połączono na żywo");
+
+      const q = query(itemsCol, orderBy("createdAt", "asc"));
+      onSnapshot(q, (snapshot) => {
+        allItems = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderSummary();
+        renderItems();
+      }, (err) => {
+        setSyncStatus(false, "Brak dostępu do Firestore (sprawdź reguły)");
+        console.error(err);
+      });
+    });
+  </script>
+</body>
+</html>
