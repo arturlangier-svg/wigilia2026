@@ -147,7 +147,6 @@
       onSnapshot, query, orderBy, serverTimestamp, writeBatch
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-    // Twoja konfiguracja Firebase
     const firebaseConfig = {
       apiKey: "AIzaSyCgb3z-JuLjTxGCo796IVPPJOHpCWMwCF8",
       authDomain: "wigilia-2026-5f6a9.firebaseapp.com",
@@ -158,6 +157,8 @@
       appId: "1:344679235713:web:caa2690edede5f16a0cd80",
       measurementId: "G-7EPFTQKGWD"
     };
+
+    const CACHE_KEY = "wigilia_2026_items_cache_v1";
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -210,7 +211,7 @@
       const label = document.getElementById("sync-text");
       dot.className = connected
         ? "w-2.5 h-2.5 rounded-full bg-emerald-400"
-        : "w-2.5 h-2.5 rounded-full bg-red-400";
+        : "w-2.5 h-2.5 rounded-full bg-amber-400";
       label.textContent = text;
     }
 
@@ -222,10 +223,29 @@
         .replace(/"/g, "&quot;");
     }
 
+    function readCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function writeCache(items) {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(items));
+      } catch {
+        // Ignoruj np. tryb prywatny z ograniczonym localStorage
+      }
+    }
+
     async function seedDefaultItemsIfNeeded() {
       if (hasSeededDefaults) return;
       hasSeededDefaults = true;
-      setSyncStatus(true, "Wgrywanie listy startowej...");
+      setSyncStatus(false, "Wgrywanie listy startowej...");
 
       try {
         const batch = writeBatch(db);
@@ -275,7 +295,7 @@
       if (allItems.length === 0) {
         container.innerHTML = `
           <div class="bg-white rounded-xl border border-stone-200 p-8 text-center text-sm text-stone-500">
-            Wczytywanie listy startowej do bazy danych...
+            Wczytywanie listy potraw...
           </div>
         `;
         return;
@@ -354,16 +374,22 @@
           `;
         }).join("");
 
-      // Podpięcie zdarzeń do selectów i przycisków usuwania
       document.querySelectorAll(".item-select").forEach(sel => {
         sel.addEventListener("change", async (e) => {
           const id = e.target.dataset.id;
           const field = e.target.dataset.field;
           const value = e.target.value;
+
+          // Natychmiastowa aktualizacja lokalna + cache dla płynności na telefonie
+          allItems = allItems.map(it => it.id === id ? { ...it, [field]: value } : it);
+          writeCache(allItems);
+          renderSummary();
+          renderItems();
+
           try {
             await updateDoc(doc(db, "wigilia_items", id), { [field]: value });
           } catch (err) {
-            alert("Nie udało się zapisać zmiany: " + err.message);
+            alert("Nie udało się zapisać zmiany w bazie: " + err.message);
           }
         });
       });
@@ -379,6 +405,15 @@
           }
         });
       });
+    }
+
+    // Natychmiastowy podgląd z pamięci podręcznej (localStorage) przed połączeniem z siecią
+    const cachedItems = readCache();
+    if (cachedItems && cachedItems.length > 0) {
+      allItems = cachedItems;
+      setSyncStatus(false, "Podgląd z pamięci · synchronizacja...");
+      renderSummary();
+      renderItems();
     }
 
     // Sprawdzanie duplikatów na żywo podczas wpisywania nazwy
@@ -499,6 +534,7 @@
       const q = query(itemsCol, orderBy("createdAt", "asc"));
       onSnapshot(q, (snapshot) => {
         allItems = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        writeCache(allItems);
 
         if (allItems.length === 0 && !hasSeededDefaults) {
           seedDefaultItemsIfNeeded();
