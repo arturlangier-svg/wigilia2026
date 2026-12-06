@@ -19,7 +19,7 @@
           <span>🎄</span> Wigilia Rodzinna – Lista Potraw (10 osób)
         </h1>
         <p class="text-emerald-200 text-sm mt-1">
-          Wspólny planner dla Gospodarzy i 3 Rodzin. Zmiany zapisują się automatycznie na żywo.
+          Wspólny planner dla 3 rodzin (wliczając Gospodarzy). Zmiany zapisują się automatycznie na żywo.
         </p>
       </div>
       <div id="sync-status" class="inline-flex items-center gap-2 text-xs bg-emerald-800/80 border border-emerald-700 px-3 py-1.5 rounded-full self-start sm:self-auto">
@@ -34,11 +34,11 @@
     <!-- Panel podsumowania wkładu -->
     <section class="bg-white rounded-xl shadow-sm border border-stone-200 p-5">
       <div class="mb-4">
-        <h2 class="text-lg font-bold text-stone-800">Podsumowanie podziału i postępów przygotowań</h2>
-        <p class="text-xs text-stone-500">Liczba przypisanych pozycji</p>
+        <h2 class="text-lg font-bold text-stone-800">Podsumowanie podziału pracy</h2>
+        <p class="text-xs text-stone-500">Liczba przypisanych pozycji (bez punktacji), aby łatwo zachować równowagę.</p>
       </div>
 
-      <div id="summary-cards" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div id="summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <!-- Renderowane dynamicznie -->
       </div>
     </section>
@@ -76,9 +76,8 @@
           <select id="input-owner" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
             <option value="Do ustalenia">Do ustalenia</option>
             <option value="Gospodarze">Gospodarze</option>
-            <option value="Rodzina 1">Rodzina 1</option>
-            <option value="Rodzina 2">Rodzina 2</option>
-            <option value="Rodzina 3">Rodzina 3</option>
+            <option value="Szymczaka">Szymczaka</option>
+            <option value="Wiatraczna">Wiatraczna</option>
           </select>
         </div>
 
@@ -108,9 +107,8 @@
         <button data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-800 text-white cursor-pointer">Wszystkie</button>
         <button data-filter="Do ustalenia" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Do ustalenia</button>
         <button data-filter="Gospodarze" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Gospodarze</button>
-        <button data-filter="Rodzina 1" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 1</button>
-        <button data-filter="Rodzina 2" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 2</button>
-        <button data-filter="Rodzina 3" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 3</button>
+        <button data-filter="Szymczaka" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Szymczaka</button>
+        <button data-filter="Wiatraczna" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Wiatraczna</button>
       </div>
 
       <select id="category-filter" class="rounded-lg border border-stone-300 px-3 py-1.5 text-xs bg-white text-stone-700">
@@ -150,7 +148,9 @@
       measurementId: "G-7EPFTQKGWD"
     };
 
-    const CACHE_KEY = "wigilia_2026_items_cache_v1";
+    const CACHE_KEY = "wigilia_2026_items_cache_v2";
+    const OWNERS = ["Do ustalenia", "Gospodarze", "Szymczaka", "Wiatraczna"];
+    const SUMMARY_GROUPS = ["Gospodarze", "Szymczaka", "Wiatraczna", "Do ustalenia"];
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -191,12 +191,18 @@
     const OWNER_STYLES = {
       "Do ustalenia": { badge: "bg-amber-100 text-amber-900 border-amber-300", card: "bg-amber-50/70 border-amber-200" },
       "Gospodarze": { badge: "bg-slate-200 text-slate-900 border-slate-300", card: "bg-slate-50 border-slate-200" },
-      "Rodzina 1": { badge: "bg-emerald-100 text-emerald-900 border-emerald-300", card: "bg-emerald-50/60 border-emerald-200" },
-      "Rodzina 2": { badge: "bg-blue-100 text-blue-900 border-blue-300", card: "bg-blue-50/60 border-blue-200" },
-      "Rodzina 3": { badge: "bg-rose-100 text-rose-900 border-rose-300", card: "bg-rose-50/60 border-rose-200" }
+      "Szymczaka": { badge: "bg-emerald-100 text-emerald-900 border-emerald-300", card: "bg-emerald-50/60 border-emerald-200" },
+      "Wiatraczna": { badge: "bg-blue-100 text-blue-900 border-blue-300", card: "bg-blue-50/60 border-blue-200" }
     };
 
     const CATEGORY_ORDER = ["Zupa", "Danie główne", "Przekąski", "Dodatki i napoje", "Desery", "Organizacja"];
+
+    function normalizeOwner(owner) {
+      if (owner === "Rodzina 1") return "Szymczaka";
+      if (owner === "Rodzina 2") return "Wiatraczna";
+      if (OWNERS.includes(owner)) return owner;
+      return "Do ustalenia";
+    }
 
     function setSyncStatus(connected, text) {
       const dot = document.getElementById("sync-dot");
@@ -220,7 +226,7 @@
         const raw = localStorage.getItem(CACHE_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : null;
+        return Array.isArray(parsed) ? parsed.map(i => ({ ...i, owner: normalizeOwner(i.owner) })) : null;
       } catch {
         return null;
       }
@@ -230,7 +236,7 @@
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify(items));
       } catch {
-        // Ignoruj np. tryb prywatny z ograniczonym localStorage
+        // Ignoruj ograniczenia pamięci przeglądarki
       }
     }
 
@@ -261,9 +267,8 @@
 
     function renderSummary() {
       const container = document.getElementById("summary-cards");
-      const groups = ["Gospodarze", "Rodzina 1", "Rodzina 2", "Rodzina 3", "Do ustalenia"];
 
-      container.innerHTML = groups.map(grp => {
+      container.innerHTML = SUMMARY_GROUPS.map(grp => {
         const grpItems = allItems.filter(i => i.owner === grp);
         const mainCount = grpItems.filter(i => i.category === "Zupa" || i.category === "Danie główne").length;
         const otherCount = grpItems.length - mainCount;
@@ -334,7 +339,7 @@
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                   <select data-id="${item.id}" data-field="owner"
                     class="item-select text-xs font-semibold rounded-lg border px-2.5 py-1.5 cursor-pointer ${style.badge}">
-                    ${["Do ustalenia", "Gospodarze", "Rodzina 1", "Rodzina 2", "Rodzina 3"].map(opt =>
+                    ${OWNERS.map(opt =>
                       `<option value="${opt}" ${item.owner === opt ? "selected" : ""}>${opt}</option>`
                     ).join("")}
                   </select>
@@ -398,7 +403,6 @@
       });
     }
 
-    // Natychmiastowy podgląd z pamięci podręcznej (localStorage) przed połączeniem z siecią
     const cachedItems = readCache();
     if (cachedItems && cachedItems.length > 0) {
       allItems = cachedItems;
@@ -407,7 +411,6 @@
       renderItems();
     }
 
-    // Sprawdzanie duplikatów na żywo podczas wpisywania nazwy
     document.getElementById("input-name").addEventListener("input", (e) => {
       const val = e.target.value.trim().toLowerCase();
       const warningBox = document.getElementById("duplicate-warning");
@@ -432,7 +435,6 @@
       }
     });
 
-    // Dodawanie nowej pozycji
     document.getElementById("add-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const category = document.getElementById("input-category").value;
@@ -460,7 +462,6 @@
       }
     });
 
-    // Filtry po rodzinie
     document.querySelectorAll(".filter-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         activeOwnerFilter = btn.dataset.filter;
@@ -473,13 +474,11 @@
       });
     });
 
-    // Filtr po kategorii
     document.getElementById("category-filter").addEventListener("change", (e) => {
       activeCategoryFilter = e.target.value;
       renderItems();
     });
 
-    // Logowanie anonimowe i nasłuch na żywo
     signInAnonymously(auth).catch(err => {
       setSyncStatus(false, "Błąd autoryzacji (sprawdź Anonymous Auth)");
       console.error(err);
@@ -491,7 +490,10 @@
 
       const q = query(itemsCol, orderBy("createdAt", "asc"));
       onSnapshot(q, (snapshot) => {
-        allItems = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        allItems = snapshot.docs.map(d => {
+          const data = d.data();
+          return { id: d.id, ...data, owner: normalizeOwner(data.owner) };
+        });
         writeCache(allItems);
 
         if (allItems.length === 0 && !hasSeededDefaults) {
