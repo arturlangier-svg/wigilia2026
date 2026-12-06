@@ -84,9 +84,8 @@
           <select id="input-owner" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
             <option value="Do ustalenia">Do ustalenia</option>
             <option value="Gospodarze">Gospodarze</option>
-            <option value="Rodzina 1">Rodzina 1</option>
-            <option value="Rodzina 2">Rodzina 2</option>
-            <option value="Rodzina 3">Rodzina 3</option>
+            <option value="Szymczaka">Rodzina 1</option>
+            <option value="Wiatraczna">Rodzina 2</option>
           </select>
         </div>
 
@@ -116,9 +115,8 @@
         <button data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-800 text-white cursor-pointer">Wszystkie</button>
         <button data-filter="Do ustalenia" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Do ustalenia</button>
         <button data-filter="Gospodarze" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Gospodarze</button>
-        <button data-filter="Rodzina 1" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 1</button>
-        <button data-filter="Rodzina 2" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 2</button>
-        <button data-filter="Rodzina 3" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 3</button>
+        <button data-filter="Szymczaka" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 1</button>
+        <button data-filter="Wiatraczna" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 cursor-pointer">Rodzina 2</button>
       </div>
 
       <select id="category-filter" class="rounded-lg border border-stone-300 px-3 py-1.5 text-xs bg-white text-stone-700">
@@ -199,9 +197,8 @@
     const OWNER_STYLES = {
       "Do ustalenia": { badge: "bg-amber-100 text-amber-900 border-amber-300", card: "bg-amber-50/70 border-amber-200" },
       "Gospodarze": { badge: "bg-slate-200 text-slate-900 border-slate-300", card: "bg-slate-50 border-slate-200" },
-      "Rodzina 1": { badge: "bg-emerald-100 text-emerald-900 border-emerald-300", card: "bg-emerald-50/60 border-emerald-200" },
-      "Rodzina 2": { badge: "bg-blue-100 text-blue-900 border-blue-300", card: "bg-blue-50/60 border-blue-200" },
-      "Rodzina 3": { badge: "bg-rose-100 text-rose-900 border-rose-300", card: "bg-rose-50/60 border-rose-200" }
+      "Szymczaka": { badge: "bg-emerald-100 text-emerald-900 border-emerald-300", card: "bg-emerald-50/60 border-emerald-200" },
+      "Wiatraczna": { badge: "bg-blue-100 text-blue-900 border-blue-300", card: "bg-blue-50/60 border-blue-200" },
     };
 
     const CATEGORY_ORDER = ["Zupa", "Danie główne", "Przekąski", "Dodatki i napoje", "Desery", "Organizacja"];
@@ -269,7 +266,7 @@
 
     function renderSummary() {
       const container = document.getElementById("summary-cards");
-      const groups = ["Gospodarze", "Rodzina 1", "Rodzina 2", "Rodzina 3", "Do ustalenia"];
+      const groups = ["Gospodarze", "Szymczaka", "Wiatraczna", "Do ustalenia"];
 
       container.innerHTML = groups.map(grp => {
         const grpItems = allItems.filter(i => i.owner === grp);
@@ -342,7 +339,7 @@
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                   <select data-id="${item.id}" data-field="owner"
                     class="item-select text-xs font-semibold rounded-lg border px-2.5 py-1.5 cursor-pointer ${style.badge}">
-                    ${["Do ustalenia", "Gospodarze", "Rodzina 1", "Rodzina 2", "Rodzina 3"].map(opt =>
+                    ${["Do ustalenia", "Gospodarze", "Szymczaka", "Wiatraczna"].map(opt =>
                       `<option value="${opt}" ${item.owner === opt ? "selected" : ""}>${opt}</option>`
                     ).join("")}
                   </select>
@@ -481,11 +478,10 @@
         return;
       }
 
-      const families = ["Rodzina 1", "Rodzina 2", "Rodzina 3"];
+      const families = ["Szymczaka", "Wiatraczna"];
       const counts = {
-        "Rodzina 1": allItems.filter(i => i.owner === "Rodzina 1").length,
-        "Rodzina 2": allItems.filter(i => i.owner === "Rodzina 2").length,
-        "Rodzina 3": allItems.filter(i => i.owner === "Rodzina 3").length
+        "Szymczaka": allItems.filter(i => i.owner === "Szymczaka").length,
+        "Wiatraczna": allItems.filter(i => i.owner === "Wiatraczna").length,
       };
 
       try {
