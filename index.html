@@ -2,8 +2,17 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Wigilia Rodzinna – Wspólna Lista (10 osób)</title>
+
+  <!-- Stała nazwa i ikona dla zakładki na ekranie głównym iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Wigilia 2026" />
+  <meta name="application-name" content="Wigilia 2026" />
+  <meta name="theme-color" content="#064e3b" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -12,14 +21,14 @@
 <body class="bg-stone-50 text-stone-800 min-h-screen pb-12">
 
   <!-- Nagłówek -->
-  <header class="bg-emerald-900 text-white shadow-md">
+  <header class="bg-emerald-900 text-white shadow-md pt-safe">
     <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
           <span>🎄</span> Wigilia Rodzinna – Lista Potraw (10 osób)
         </h1>
         <p class="text-emerald-200 text-sm mt-1">
-          Wspólny planner dla 3 rodzin (wliczając Gospodarzy). Zmiany zapisują się automatycznie na żywo.
+          Wspólny planner dla 3 rodzin (Gospodarze, Szymczaka, Wiatraczna). Zmiany zapisują się na żywo.
         </p>
       </div>
       <div id="sync-status" class="inline-flex items-center gap-2 text-xs bg-emerald-800/80 border border-emerald-700 px-3 py-1.5 rounded-full self-start sm:self-auto">
@@ -35,7 +44,7 @@
     <section class="bg-white rounded-xl shadow-sm border border-stone-200 p-5">
       <div class="mb-4">
         <h2 class="text-lg font-bold text-stone-800">Podsumowanie podziału pracy</h2>
-        <p class="text-xs text-stone-500">Liczba przypisanych pozycji (bez punktacji), aby łatwo zachować równowagę.</p>
+        <p class="text-xs text-stone-500">Liczba przypisanych pozycji dla każdej z 3 rodzin, aby łatwo zachować równowagę.</p>
       </div>
 
       <div id="summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -149,8 +158,6 @@
     };
 
     const CACHE_KEY = "wigilia_2026_items_cache_v2";
-    const OWNERS = ["Do ustalenia", "Gospodarze", "Szymczaka", "Wiatraczna"];
-    const SUMMARY_GROUPS = ["Gospodarze", "Szymczaka", "Wiatraczna", "Do ustalenia"];
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -200,8 +207,8 @@
     function normalizeOwner(owner) {
       if (owner === "Rodzina 1") return "Szymczaka";
       if (owner === "Rodzina 2") return "Wiatraczna";
-      if (OWNERS.includes(owner)) return owner;
-      return "Do ustalenia";
+      if (owner === "Rodzina 3") return "Do ustalenia";
+      return owner || "Do ustalenia";
     }
 
     function setSyncStatus(connected, text) {
@@ -226,7 +233,7 @@
         const raw = localStorage.getItem(CACHE_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed.map(i => ({ ...i, owner: normalizeOwner(i.owner) })) : null;
+        return Array.isArray(parsed) ? parsed : null;
       } catch {
         return null;
       }
@@ -236,7 +243,7 @@
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify(items));
       } catch {
-        // Ignoruj ograniczenia pamięci przeglądarki
+        // Ignoruj ograniczenia pamięci w trybie prywatnym
       }
     }
 
@@ -267,9 +274,10 @@
 
     function renderSummary() {
       const container = document.getElementById("summary-cards");
+      const groups = ["Gospodarze", "Szymczaka", "Wiatraczna", "Do ustalenia"];
 
-      container.innerHTML = SUMMARY_GROUPS.map(grp => {
-        const grpItems = allItems.filter(i => i.owner === grp);
+      container.innerHTML = groups.map(grp => {
+        const grpItems = allItems.filter(i => normalizeOwner(i.owner) === grp);
         const mainCount = grpItems.filter(i => i.category === "Zupa" || i.category === "Danie główne").length;
         const otherCount = grpItems.length - mainCount;
         const style = OWNER_STYLES[grp] || OWNER_STYLES["Do ustalenia"];
@@ -299,7 +307,8 @@
       }
 
       const filtered = allItems.filter(item => {
-        const matchOwner = activeOwnerFilter === "ALL" || item.owner === activeOwnerFilter;
+        const owner = normalizeOwner(item.owner);
+        const matchOwner = activeOwnerFilter === "ALL" || owner === activeOwnerFilter;
         const matchCat = activeCategoryFilter === "ALL" || item.category === activeCategoryFilter;
         return matchOwner && matchCat;
       });
@@ -324,7 +333,8 @@
         .filter(([_, list]) => list.length > 0)
         .map(([cat, list]) => {
           const rowsHtml = list.map(item => {
-            const style = OWNER_STYLES[item.owner] || OWNER_STYLES["Do ustalenia"];
+            const owner = normalizeOwner(item.owner);
+            const style = OWNER_STYLES[owner] || OWNER_STYLES["Do ustalenia"];
             const isDone = item.status === "Gotowe";
             return `
               <div class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 border-b last:border-b-0 border-stone-100 hover:bg-stone-50/80 transition">
@@ -339,8 +349,8 @@
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                   <select data-id="${item.id}" data-field="owner"
                     class="item-select text-xs font-semibold rounded-lg border px-2.5 py-1.5 cursor-pointer ${style.badge}">
-                    ${OWNERS.map(opt =>
-                      `<option value="${opt}" ${item.owner === opt ? "selected" : ""}>${opt}</option>`
+                    ${["Do ustalenia", "Gospodarze", "Szymczaka", "Wiatraczna"].map(opt =>
+                      `<option value="${opt}" ${owner === opt ? "selected" : ""}>${opt}</option>`
                     ).join("")}
                   </select>
 
@@ -403,14 +413,16 @@
       });
     }
 
+    // Podgląd z pamięci podręcznej przed połączeniem z bazą
     const cachedItems = readCache();
     if (cachedItems && cachedItems.length > 0) {
-      allItems = cachedItems;
+      allItems = cachedItems.map(it => ({ ...it, owner: normalizeOwner(it.owner) }));
       setSyncStatus(false, "Podgląd z pamięci · synchronizacja...");
       renderSummary();
       renderItems();
     }
 
+    // Sprawdzanie duplikatów na żywo
     document.getElementById("input-name").addEventListener("input", (e) => {
       const val = e.target.value.trim().toLowerCase();
       const warningBox = document.getElementById("duplicate-warning");
@@ -428,13 +440,14 @@
       });
 
       if (match) {
-        warningText.textContent = `Podobna pozycja jest już na liście: „${match.name}” (${match.owner}). Sprawdź, czy nie dublujecie potrawy.`;
+        warningText.textContent = `Podobna pozycja jest już na liście: „${match.name}” (${normalizeOwner(match.owner)}). Sprawdź, czy nie dublujecie potrawy.`;
         warningBox.classList.remove("hidden");
       } else {
         warningBox.classList.add("hidden");
       }
     });
 
+    // Dodawanie nowej pozycji
     document.getElementById("add-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const category = document.getElementById("input-category").value;
@@ -462,6 +475,7 @@
       }
     });
 
+    // Filtry po rodzinie
     document.querySelectorAll(".filter-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         activeOwnerFilter = btn.dataset.filter;
@@ -474,11 +488,13 @@
       });
     });
 
+    // Filtr po kategorii
     document.getElementById("category-filter").addEventListener("change", (e) => {
       activeCategoryFilter = e.target.value;
       renderItems();
     });
 
+    // Logowanie anonimowe i nasłuch na żywo
     signInAnonymously(auth).catch(err => {
       setSyncStatus(false, "Błąd autoryzacji (sprawdź Anonymous Auth)");
       console.error(err);
